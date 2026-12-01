@@ -1,0 +1,108 @@
+### Variables
+@baseUrl = http://localhost:8082/api/events
+@contentType = application/json
+
+### 1. Créer un événement avec les nouveaux champs
+POST {{baseUrl}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Concert Rock Festival 2026",
+  "summary": "Un festival de musique rock exceptionnel avec des artistes internationaux",
+  "description": "Le plus grand festival de rock de l'année réunit les meilleurs groupes internationaux pour trois jours de concerts inoubliables. Au programme : rock classique, metal, punk et bien plus encore.",
+  "venue": "Paris, France",
+  "category": "Music",
+  "startsAt": "2027-07-15T18:00:00Z",
+  "price": 89.99,
+  "capacity": 5000
+}
+
+### 2. Publier l'événement (remplacer {id} par l'ID obtenu)
+POST {{baseUrl}}/1/publish
+
+### 3. Catalogue public - sans filtres (pagination par défaut)
+GET {{baseUrl}}/catalog
+
+### 4. Catalogue public - page 2, taille 10
+GET {{baseUrl}}/catalog?page=1&size=10
+
+### 5. Catalogue public - recherche textuelle
+GET {{baseUrl}}/catalog?search=rock
+
+### 6. Catalogue public - filtre par catégorie
+GET {{baseUrl}}/catalog?category=Music
+
+### 7. Catalogue public - filtre géographique
+GET {{baseUrl}}/catalog?location=Paris
+
+### 8. Catalogue public - filtre temporel
+GET {{baseUrl}}/catalog?startDate=2027-01-01T00:00:00Z&endDate=2027-12-31T23:59:59Z
+
+### 9. Catalogue public - filtres combinés
+GET {{baseUrl}}/catalog?search=festival&category=Music&location=Paris&startDate=2027-01-01T00:00:00Z&endDate=2027-12-31T23:59:59Z&page=0&size=20&sort=startsAt,asc
+
+### 10. Catalogue public - tri par prix
+GET {{baseUrl}}/catalog?sort=price,asc
+
+### 11. Liste simple (ancien endpoint - rétrocompatibilité)
+GET {{baseUrl}}
+
+### 12. Liste simple avec filtre lieu
+GET {{baseUrl}}?venue=Paris
+
+### 13. Obtenir les détails d'un événement
+GET {{baseUrl}}/1
+
+### 14. Créer un deuxième événement - catégorie Sport
+POST {{baseUrl}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Championnat de Tennis",
+  "summary": "Tournoi international de tennis avec les meilleurs joueurs",
+  "description": "Un tournoi majeur qui réunit l'élite mondiale du tennis pour une semaine de compétition intense.",
+  "venue": "Roland Garros, Paris",
+  "category": "Sport",
+  "startsAt": "2027-05-20T09:00:00Z",
+  "price": 125.00,
+  "capacity": 15000
+}
+
+### 15. Créer un événement - catégorie Culture
+POST {{baseUrl}}
+Content-Type: {{contentType}}
+
+{
+  "title": "Exposition d'Art Moderne",
+  "summary": "Découvrez les œuvres des plus grands artistes contemporains",
+  "description": "Une exposition unique présentant les tendances actuelles de l'art moderne et contemporain à travers plus de 200 œuvres.",
+  "venue": "Musée d'Orsay, Paris",
+  "category": "Culture",
+  "startsAt": "2027-03-10T10:00:00Z",
+  "price": 15.50,
+  "capacity": 500
+}
+
+### 16. Mettre à jour un événement avec les nouveaux champs
+PUT {{baseUrl}}/1
+Content-Type: {{contentType}}
+
+{
+  "title": "Concert Rock Festival 2026 - ÉDITION SPÉCIALE",
+  "summary": "Un festival de musique rock exceptionnel - ÉDITION LIMITÉE",
+  "description": "Le plus grand festival de rock de l'année réunit les meilleurs groupes internationaux. NOUVELLE PROGRAMMATION ANNONCÉE !",
+  "venue": "Stade de France, Paris",
+  "category": "Music",
+  "startsAt": "2027-07-15T18:00:00Z",
+  "price": 99.99,
+  "capacity": 7500
+}
+
+### 17. Fermer un événement
+POST {{baseUrl}}/1/close
+
+### 18. Catalogue - recherche dans résumé
+GET {{baseUrl}}/catalog?search=exceptionnel
+
+### 19. Catalogue - filtrer par plusieurs critères et trier par date décroissante
+GET {{baseUrl}}/catalog?category=Music&location=Paris&sort=startsAt,desc

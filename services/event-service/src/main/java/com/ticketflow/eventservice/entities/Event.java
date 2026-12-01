@@ -1,102 +1,74 @@
 package com.ticketflow.eventservice.entities;
 
-import com.ticketflow.eventservice.exceptions.InvalidEventStateException;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.time.Instant;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "events")
-@Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED) // required by JPA
 public class Event {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 150)
+    @Column(nullable = false, length = 180)
     private String title;
 
-    @Column(length = 2000)
+    @Column(nullable = false, length = 500)
+    private String summary;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    @Column(nullable = false)
+    @Column(name = "event_date", nullable = false)
+    private LocalDateTime date;
+
+    @Column(nullable = false, length = 180)
     private String venue;
 
-    @Column(nullable = false)
-    private Instant startsAt;
+    @Column(nullable = false, length = 120)
+    private String city;
+
+    @Column(nullable = false, length = 100)
+    private String category;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private EventStatus status;
+
     @Column(nullable = false)
     private int capacity;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private EventStatus status = EventStatus.DRAFT;
+    @Column(name = "booked_seats", nullable = false)
+    private int bookedSeats;
 
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt = Instant.now();
+    protected Event() {}
 
-    /** A new event always starts as a DRAFT. */
-    public Event(String title, String description, String venue, Instant startsAt,
-                 BigDecimal price, int capacity) {
-        this.title = title;
-        this.description = description;
-        this.venue = venue;
-        this.startsAt = startsAt;
-        this.price = price;
-        this.capacity = capacity;
-    }
+    public Long getId() { return id; }
 
-    /**
-     * Business rules on update:
-     * - a CLOSED event cannot be modified;
-     * - once PUBLISHED, the capacity can only grow (seats may already be sold, and the
-     *   booking service owns that count).
-     */
-    public void update(String title, String description, String venue, Instant startsAt,
-                       BigDecimal price, int capacity) {
-        if (status == EventStatus.CLOSED) {
-            throw new InvalidEventStateException("A closed event cannot be modified");
-        }
-        if (status == EventStatus.PUBLISHED && capacity < this.capacity) {
-            throw new InvalidEventStateException(
-                    "The capacity of a published event cannot be lowered (" + this.capacity + " -> " + capacity + ")");
-        }
-        this.title = title;
-        this.description = description;
-        this.venue = venue;
-        this.startsAt = startsAt;
-        this.price = price;
-        this.capacity = capacity;
-    }
+    public String getTitle() { return title; }
 
-    /** DRAFT -> PUBLISHED. */
-    public void publish() {
-        if (status != EventStatus.DRAFT) {
-            throw new InvalidEventStateException("Only a DRAFT event can be published, but it is " + status);
-        }
-        status = EventStatus.PUBLISHED;
-    }
+    public String getSummary() { return summary; }
 
-    /** PUBLISHED -> CLOSED. */
-    public void close() {
-        if (status != EventStatus.PUBLISHED) {
-            throw new InvalidEventStateException("Only a PUBLISHED event can be closed, but it is " + status);
-        }
-        status = EventStatus.CLOSED;
-    }
+    public String getDescription() { return description; }
+
+    public LocalDateTime getDate() { return date; }
+
+    public String getVenue() { return venue; }
+
+    public String getCity() { return city; }
+
+    public String getCategory() { return category; }
+
+    public BigDecimal getPrice() { return price; }
+
+    public EventStatus getStatus() { return status; }
+
+    public int getCapacity() { return capacity; }
+
+    public int getBookedSeats() { return bookedSeats; }
 }
