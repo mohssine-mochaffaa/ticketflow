@@ -64,7 +64,7 @@ public class SecurityConfig {
 
                         .pathMatchers("/api/public/**").permitAll()
 
-                        .pathMatchers("/api/admin/**").hasRole("ADMIN")
+                        .pathMatchers("/api/admin/**", "/event-service/api/admin/**").hasRole("ADMIN")
 
                         .pathMatchers("/api/**")
                         .hasAnyRole("USER", "ADMIN")
