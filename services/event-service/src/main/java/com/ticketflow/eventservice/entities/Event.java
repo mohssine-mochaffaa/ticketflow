@@ -1,5 +1,6 @@
 package com.ticketflow.eventservice.entities;
 
+import com.ticketflow.eventservice.exceptions.InvalidEventStateException;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -47,6 +48,34 @@ public class Event {
     private int bookedSeats;
 
     protected Event() {}
+
+    public static Event draft(String title, String summary, String description,
+                              LocalDateTime date, String venue, String city,
+                              String category, BigDecimal price, int capacity) {
+        Event event = new Event();
+        event.title = title.trim();
+        event.summary = summary.trim();
+        event.description = description.trim();
+        event.date = date;
+        event.venue = venue.trim();
+        event.city = city.trim();
+        event.category = category.trim();
+        event.price = price;
+        event.capacity = capacity;
+        event.bookedSeats = 0;
+        event.status = EventStatus.DRAFT;
+        return event;
+    }
+
+    public void publish(LocalDateTime now) {
+        if (status != EventStatus.DRAFT) {
+            throw new InvalidEventStateException("Seul un brouillon peut être publié.");
+        }
+        if (!date.isAfter(now)) {
+            throw new InvalidEventStateException("La date de l’événement doit être future pour le publier.");
+        }
+        status = EventStatus.PUBLISHED;
+    }
 
     public Long getId() { return id; }
 
