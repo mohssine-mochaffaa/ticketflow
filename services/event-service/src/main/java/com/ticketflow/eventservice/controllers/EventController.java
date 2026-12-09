@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,48 +45,29 @@ public class EventController {
         return EventResponse.from(service.get(id));
     }
 
-    /**
-     * Catalogue public paginé avec filtres avancés.
-     * Retourne uniquement les événements PUBLISHED.
-     * 
-     * @param q recherche textuelle (titre, résumé)
-     * @param from début de période (format ISO-8601)
-     * @param to fin de période (format ISO-8601)
-     * @param city filtre par ville (recherche dans venue)
-     * @param venue filtre par lieu exact
-     * @param page numéro de page (défaut: 0)
-     * @param size taille de page (défaut: 20, max: 100)
-     * @param sort champs de tri (format: "field,direction")
-     * @return page d'événements publiés
-     */
+
     @GetMapping
     public Page<EventResponse> listPublished(
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime from,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime to,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String venue,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "startsAt,asc") String[] sort) {
+            @PageableDefault(
+                    page = 0,
+                    size = 20,
+                    sort = "date",
+                    direction = Sort.Direction.ASC
+            ) Pageable pageable) {
 
-        // Validation
-        if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException("page must be non-negative and size between 1 and 100");
+        if (pageable.getPageSize() > 100) {
+            throw new IllegalArgumentException("Maximum page size is 100");
         }
 
-        // Construction du Sort
-        Sort ordering = Sort.by(Arrays.stream(sort).map(value -> {
-            String[] parts = value.split(",", 2);
-            Sort.Direction direction = parts.length > 1 && parts[1].equalsIgnoreCase("desc") 
-                    ? Sort.Direction.DESC 
-                    : Sort.Direction.ASC;
-            return new Sort.Order(direction, parts[0]);
-        }).toList());
-
-        Pageable pageable = PageRequest.of(page, size, ordering);
-
-        // Appel du service avec Specification (supporte LocalDateTime directement)
         return service.listPublished(q, from, to, city, venue, pageable);
     }
 
