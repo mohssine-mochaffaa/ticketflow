@@ -1,34 +1,40 @@
 
 spring:
   application:
-    name: Booking-service
+    name: booking-service
   spring:
     cloud:
-    openfeign:
-    client:
-    config:
-    default:
-    connect-timeout: 2000
-    read-timeout: 3000
-    circuitbreaker:
-    enabled: true
+      openfeign:
+        client:
+          config:
+            default:
+              connect-timeout: 2000
+              read-timeout: 3000
+      circuitbreaker:
+        enabled: true
 
 
   datasource:
-    url: jdbc:h2:mem:bookingdb
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
-
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-
+    url: jdbc:postgresql://localhost:5432/event_service_db
+    username: keycloak
+    password: 123456789
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  cloud:
+    config:
+      enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/master}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
 
 clients:
   event-service:

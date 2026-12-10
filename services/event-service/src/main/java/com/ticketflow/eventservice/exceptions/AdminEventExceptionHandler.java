@@ -1,7 +1,7 @@
-package com.ticketflow.eventservice.admin;
+package com.ticketflow.eventservice.exceptions;
 
-import com.ticketflow.eventservice.exceptions.EventNotFoundException;
-import com.ticketflow.eventservice.exceptions.InvalidEventStateException;
+import com.ticketflow.eventservice.controllers.AdminEventController;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;

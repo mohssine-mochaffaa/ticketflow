@@ -6,12 +6,16 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
+
 /**
  * Check-then-act ("count the seats, then insert") is a race: two requests can both see one free seat.
  * Here the check and the change are the SAME statement, which the database runs atomically on the row.
  */
 public interface SeatInventoryRepo extends JpaRepository<SeatInventory, Long> {
 
+    List<SeatInventory> findByEventIdIn(Collection<Long> eventIds);
     /**
      * Creates the counter of an event if it does not exist yet, and NEVER touches an existing one.
      * Returns 1 if created, 0 if it already existed. (Not {@code save()}: for an entity whose id is

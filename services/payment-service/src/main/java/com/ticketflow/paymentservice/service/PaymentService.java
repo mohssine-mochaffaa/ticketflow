@@ -1,5 +1,6 @@
 package com.ticketflow.paymentservice.service;
 
+import com.ticketflow.paymentservice.client.BookingClient;
 import com.ticketflow.paymentservice.entities.Payment;
 import com.ticketflow.paymentservice.entities.PaymentStatus;
 import com.ticketflow.paymentservice.exceptions.PaymentRuleException;
@@ -12,7 +13,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
+
+import feign.FeignException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -43,10 +47,12 @@ public class PaymentService {
     private final PaymentProvider provider;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final BookingClient bookingClient;
 
-    public PaymentService(PaymentRepo payments, PaymentProvider provider, TransactionTemplate tx, Clock clock) {
+    public PaymentService(PaymentRepo payments, PaymentProvider provider, TransactionTemplate tx, Clock clock,BookingClient bookingClient) {
         this.payments = payments;
         this.provider = provider;
+        this.bookingClient = bookingClient;
         this.tx = tx;
         this.clock = clock;
     }
@@ -58,6 +64,7 @@ public class PaymentService {
         }
         Long id = claim.payment().getId();
         ChargeResult result = callProvider(id, amount, cardToken);
+
         Payment done = update(id, p -> {
             if (result.succeeded()) {
                 p.succeed(result.reference(), now());
@@ -65,6 +72,10 @@ public class PaymentService {
                 p.fail(result.failureReason(), now());
             }
         });
+
+        if (done.getStatus() == PaymentStatus.SUCCEEDED) {
+            confirmBooking(done, bookingId);
+        }
         return new Outcome(done, claim.created());
     }
 
@@ -81,6 +92,19 @@ public class PaymentService {
         return update(id, p -> p.refund(now()));
     }
 
+    private void confirmBooking(Payment payment, Long bookingId) {
+        try {
+            bookingClient.confirm(bookingId);
+        } catch (FeignException.NotFound | FeignException.BadRequest | FeignException.Conflict
+                 | FeignException.UnprocessableEntity e) {
+            System.out.println("booking {} cannot be confirmed, refunding payment {}" + payment.getId());
+            refund(payment.getId());
+            throw new PaymentRuleException("The reservation expired; your payment was refunded");
+        } catch (Exception e) {
+            System.out.println("confirm failed for booking {}, to be retried" + e);
+        }
+    }
+
     public Payment get(Long id) {
         return payments.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment " + id + " not found"));
@@ -91,6 +115,10 @@ public class PaymentService {
             return payments.findAllByOrderByCreatedAtDescIdDesc();
         }
         return payments.findByBookingId(bookingId).map(List::of).orElse(List.of());
+    }
+
+    public Optional<Payment> findByBooking(Long bookingId) {
+        return payments.findByBookingId(bookingId);
     }
 
     // ---- steps ----
