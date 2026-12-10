@@ -1,5 +1,7 @@
-package com.ticketflow.eventservice.admin;
+package com.ticketflow.eventservice.controllers;
 
+import com.ticketflow.eventservice.admin.AdminEventResponse;
+import com.ticketflow.eventservice.admin.AdminEventService;
 import com.ticketflow.eventservice.dtos.EventRequest;
 import jakarta.validation.Valid;
 import java.net.URI;

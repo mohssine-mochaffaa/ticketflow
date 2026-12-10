@@ -1,5 +1,6 @@
 package com.ticketflow.eventservice.admin;
 
+import com.ticketflow.eventservice.dtos.AdminEventResponse;
 import com.ticketflow.eventservice.dtos.EventRequest;
 import com.ticketflow.eventservice.entities.Event;
 import com.ticketflow.eventservice.exceptions.EventNotFoundException;

@@ -1,4 +1,4 @@
-package com.ticketflow.eventservice.admin;
+package com.ticketflow.eventservice.dtos;
 
 import com.ticketflow.eventservice.entities.Event;
 import com.ticketflow.eventservice.entities.EventStatus;
