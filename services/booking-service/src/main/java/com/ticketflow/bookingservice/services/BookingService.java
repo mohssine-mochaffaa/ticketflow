@@ -3,6 +3,7 @@ package com.ticketflow.bookingservice.services;
 import com.ticketflow.bookingservice.clients.EventClient;
 import com.ticketflow.bookingservice.clients.EventView;
 import com.ticketflow.bookingservice.entities.Booking;
+import com.ticketflow.bookingservice.entities.BookingStatus;
 import com.ticketflow.bookingservice.exceptions.BookingRuleException;
 import com.ticketflow.bookingservice.exceptions.ResourceNotFoundException;
 import com.ticketflow.bookingservice.exceptions.UpstreamUnavailableException;
@@ -13,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.dao.DataAccessException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -40,9 +42,12 @@ public class BookingService {
         this.clock = clock;
     }
 
-    /** Books {@code quantity} seats of an event for a customer. */
-    public Booking book(Long eventId, Long customerId, int quantity) {
+    /**
+     * Books {@code quantity} seats of an event for a customer.
+     */
+    public Booking book(Long eventId, String customerId, int quantity) {
         EventView event = fetchEvent(eventId);
+
         if (!"PUBLISHED".equals(event.status())) {
             throw new BookingRuleException("The event is not open for booking");
         }
@@ -64,26 +69,27 @@ public class BookingService {
         });
     }
 
-    /** Cancels a booking and gives its seats back. */
-    public Booking cancel(Long id) {
+    /** Cancels one of the customer's bookings and gives its seats back. */
+    public Booking cancel(Long id, String customerId) {
         return tx.execute(status -> {
-            Booking booking = get(id);
+            Booking booking = getOwned(id, customerId);
             booking.cancel();
             inventory.release(booking.getEventId(), booking.getQuantity());
             return bookings.save(booking);
         });
     }
 
-    public Booking get(Long id) {
-        return bookings.findById(id)
+    /** Returns the booking only if it belongs to the customer; 404 otherwise, so ids are not revealed. */
+    public Booking getOwned(Long id, String customerId) {
+        Booking booking = bookings.findById(id)
+                .filter(b -> b.getCustomerId().equals(customerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Booking " + id + " not found"));
+        return booking;
     }
 
-    /** All bookings, or only those of one customer. Newest first. */
-    public List<Booking> list(Long customerId) {
-        return customerId == null
-                ? bookings.findAllByOrderByCreatedAtDescIdDesc()
-                : bookings.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId);
+    /** The customer's bookings, newest first. */
+    public List<Booking> list(String customerId) {
+        return bookings.findByCustomerIdOrderByCreatedAtDescIdDesc(customerId);
     }
 
     private EventView fetchEvent(Long eventId) {
@@ -92,8 +98,48 @@ public class BookingService {
         } catch (FeignException e) {
             if (e.status() == 404) {
                 throw new ResourceNotFoundException("Event " + eventId + " not found");
+            }else{
+                System.out.println(e.getMessage());
             }
             throw new UpstreamUnavailableException("event service", e);
+        }
+    }
+
+
+    public Booking confirm(Long id) {
+        return tx.execute(s -> {
+            Booking b = bookings.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Booking " + id + " not found"));
+            if (b.getStatus() == BookingStatus.CONFIRMED) {
+                return b;                                   // idempotent: a retry is harmless
+            }
+            if (b.getExpiresAt().isBefore(Instant.now(clock))) {
+                throw new BookingRuleException("The reservation has expired");
+            }
+            b.confirm();                                    // throws if CANCELLED
+            return bookings.save(b);
+        });
+    }
+
+    /** For payment-service: no ownership check, internal use only. */
+    public Booking getInternal(Long id) {
+        return bookings.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking " + id + " not found"));
+    }
+
+
+    @Scheduled(fixedDelay = 60_000)
+    public void expirePending() {
+        List<Long> ids = bookings.findByStatusAndExpiresAtBefore(BookingStatus.PENDING, Instant.now(clock))
+                .stream().map(Booking::getId).toList();
+        for (Long id : ids) {
+            tx.executeWithoutResult(status -> bookings.findById(id)
+                    .filter(b -> b.getStatus() == BookingStatus.PENDING) // may have been paid meanwhile
+                    .ifPresent(b -> {
+                        b.cancel();
+                        inventory.release(b.getEventId(), b.getQuantity());
+                        bookings.save(b);
+                    }));
         }
     }
 }

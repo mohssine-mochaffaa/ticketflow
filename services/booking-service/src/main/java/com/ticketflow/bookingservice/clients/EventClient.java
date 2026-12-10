@@ -8,6 +8,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 @FeignClient(name = "event-service", url = "${ticketflow.clients.event-service.url:}")
 public interface EventClient {
 
-    @GetMapping("/api/events/{id}")
+    @GetMapping("/api/events/{id}/booking-info")
     EventView get(@PathVariable("id") Long id);
 }

@@ -8,6 +8,6 @@ import jakarta.validation.constraints.Positive;
 /** What the client sends. Until the security step, the customer is given in the request. */
 public record BookingRequest(
         @NotNull Long eventId,
-        @NotNull @Positive Long customerId,
+        @NotNull String customerId,
         @Min(1) @Max(10) int quantity) {
 }

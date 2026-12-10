@@ -49,6 +49,29 @@ public class Event {
 
     protected Event() {}
 
+    // Event.java
+    public void update(String title, String summary, String description,
+                       LocalDateTime date, String venue, String city,
+                       String category, BigDecimal price, int capacity) {
+        if (capacity < this.bookedSeats) {
+            throw new IllegalStateException(
+                    "La capacité ne peut pas être inférieure au nombre de places déjà réservées (" + bookedSeats + ").");
+        }
+        this.title = title;
+        this.summary = summary;
+        this.description = description;
+        this.date = date;
+        this.venue = venue;
+        this.city = city;
+        this.category = category;
+        this.price = price;
+        this.capacity = capacity;
+    }
+
+    public boolean hasBookings() {
+        return bookedSeats > 0;
+    }
+
     public static Event draft(String title, String summary, String description,
                               LocalDateTime date, String venue, String city,
                               String category, BigDecimal price, int capacity) {

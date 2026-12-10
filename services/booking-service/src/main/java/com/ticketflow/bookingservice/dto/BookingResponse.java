@@ -9,15 +9,17 @@ public record BookingResponse(
         Long id,
         Long eventId,
         String eventTitle,
-        Long customerId,
+        String customerId,
         int quantity,
         BigDecimal unitPrice,
         BigDecimal totalPrice,
         BookingStatus status,
-        Instant createdAt) {
+        Instant createdAt,
+        Instant expiresAt
+        ) {
 
     public static BookingResponse from(Booking b) {
         return new BookingResponse(b.getId(), b.getEventId(), b.getEventTitle(), b.getCustomerId(),
-                b.getQuantity(), b.getUnitPrice(), b.getTotalPrice(), b.getStatus(), b.getCreatedAt());
+                b.getQuantity(), b.getUnitPrice(), b.getTotalPrice(), b.getStatus(), b.getCreatedAt(),b.getExpiresAt());
     }
 }

@@ -16,22 +16,23 @@ public record EventResponse(
         String category,
         BigDecimal price,
         EventAvailability availability,
-        int remainingSeats) {
+        Integer remainingSeats) {
 
-    public static EventResponse from(Event event) {
-        // Un événement est fermé si:
-        // - Son statut est CLOSED ou CANCELLED
-        // - Sa date est déjà passée
+    /**
+     * @param held seats currently held in booking-service, or null if unknown
+     *             (booking-service unreachable).
+     */
+    public static EventResponse from(Event event, Integer held) {
+        // Un événement est fermé si son statut est CLOSED ou CANCELLED, ou si sa date est passée
         boolean closed = event.getStatus() == EventStatus.CLOSED
                 || event.getStatus() == EventStatus.CANCELLED
                 || !event.getDate().isAfter(LocalDateTime.now());
 
-        // Calcul des places restantes
-        int remaining = Math.max(0, event.getCapacity() - event.getBookedSeats());
+        // Places restantes: null si le nombre de places réservées est inconnu
+        Integer remaining = held == null ? null : Math.max(0, event.getCapacity() - held);
 
-        // Détermination de la disponibilité
         EventAvailability availability = closed ? EventAvailability.CLOSED
-                : remaining == 0 ? EventAvailability.SOLD_OUT
+                : remaining != null && remaining == 0 ? EventAvailability.SOLD_OUT
                 : EventAvailability.AVAILABLE;
 
         return new EventResponse(

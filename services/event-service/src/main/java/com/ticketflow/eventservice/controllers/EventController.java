@@ -1,5 +1,6 @@
 package com.ticketflow.eventservice.controllers;
 
+import com.ticketflow.eventservice.dtos.EventBookingView;
 import com.ticketflow.eventservice.dtos.EventRequest;
 import com.ticketflow.eventservice.dtos.EventResponse;
 import com.ticketflow.eventservice.services.EventService;
@@ -42,7 +43,7 @@ public class EventController {
 
     @GetMapping("/{id}")
     EventResponse get(@PathVariable Long id) {
-        return EventResponse.from(service.get(id));
+        return service.getPublicResponse(id);
     }
 
 
@@ -93,5 +94,10 @@ public class EventController {
     EventResponse close(@PathVariable Long id) {
         // Note: Close logic needs to be implemented in Service
         throw new UnsupportedOperationException("Close endpoint not yet implemented");
+    }
+
+    @GetMapping("/{id}/booking-info")
+    EventBookingView bookingInfo(@PathVariable Long id) {
+        return service.bookingInfo(id);
     }
 }

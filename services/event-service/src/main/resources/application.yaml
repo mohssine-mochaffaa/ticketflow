@@ -1,7 +1,25 @@
 spring:
   application:
     name: event-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/event_service_db
+    username: keycloak
+    password: 123456789
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
   cloud:
+    openfeign:
+      client:
+        config:
+          booking-service:
+            connect-timeout: 1000
+            read-timeout: 2000
     config:
       enabled: false
   security:

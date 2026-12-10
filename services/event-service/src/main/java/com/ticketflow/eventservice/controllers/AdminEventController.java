@@ -1,7 +1,7 @@
 package com.ticketflow.eventservice.controllers;
 
-import com.ticketflow.eventservice.admin.AdminEventResponse;
-import com.ticketflow.eventservice.admin.AdminEventService;
+import com.ticketflow.eventservice.dtos.AdminEventResponse;
+import com.ticketflow.eventservice.services.AdminEventService;
 import com.ticketflow.eventservice.dtos.EventRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -9,12 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/admin/events")
@@ -41,5 +36,16 @@ public class AdminEventController {
     @PostMapping("/{id}/publish")
     public AdminEventResponse publish(@PathVariable Long id) {
         return service.publish(id);
+    }
+
+    @PutMapping("/{id}")
+    public AdminEventResponse update(@PathVariable Long id, @Valid @RequestBody EventRequest request) {
+        return service.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 
 @Entity
@@ -29,7 +30,7 @@ public class Booking {
 
     /** Not checked against customer-service yet: the identity comes from the token in a later step. */
     @Column(nullable = false)
-    private Long customerId;
+    private String customerId;
 
     @Column(nullable = false)
     private int quantity;
@@ -47,10 +48,13 @@ public class Booking {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(nullable = false)
+    private Instant expiresAt;
+
     protected Booking() { // required by JPA
     }
 
-    public Booking(Long eventId, String eventTitle, Long customerId, int quantity,
+    public Booking(Long eventId, String eventTitle, String customerId, int quantity,
                    BigDecimal unitPrice, Instant createdAt) {
         if (quantity < 1) {
             throw new IllegalArgumentException("quantity must be at least 1");
@@ -62,6 +66,7 @@ public class Booking {
         this.unitPrice = unitPrice;
         this.totalPrice = unitPrice.multiply(BigDecimal.valueOf(quantity));
         this.createdAt = createdAt;
+        this.expiresAt = createdAt.plus(Duration.ofMinutes(15));
     }
 
     /** PENDING or CONFIRMED -> CANCELLED. */
@@ -72,13 +77,21 @@ public class Booking {
         status = BookingStatus.CANCELLED;
     }
 
+    public void confirm() {
+        if (status != BookingStatus.PENDING) {
+            throw new BookingRuleException("Only a pending booking can be confirmed");
+        }
+        status = BookingStatus.CONFIRMED;
+    }
+
     public Long getId() { return id; }
     public Long getEventId() { return eventId; }
     public String getEventTitle() { return eventTitle; }
-    public Long getCustomerId() { return customerId; }
+    public String getCustomerId() { return customerId; }
     public int getQuantity() { return quantity; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public BigDecimal getTotalPrice() { return totalPrice; }
     public BookingStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getExpiresAt() { return expiresAt; }
 }
