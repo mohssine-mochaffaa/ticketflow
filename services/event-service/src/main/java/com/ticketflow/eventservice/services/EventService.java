@@ -94,15 +94,18 @@ public class EventService {
         return EventBookingView.from(getPublic(id), zone);
     }
 
-    /** Never breaks the event list: if booking-service is down, counts are simply unknown. */
     private Map<Long, Integer> bookedCounts(List<Long> ids) {
         if (ids.isEmpty()) {
             return Map.of();
         }
         try {
             return availability.booked(ids);
-        } catch (Exception e) {
-            log.warn("booking-service unavailable, seat counts unknown", e);
+        }catch (Exception e) {
+            log.error(
+                    "Failed to retrieve booked seats from booking-service. Event IDs: {}",
+                    ids,
+                    e
+            );
             return Map.of();
         }
     }

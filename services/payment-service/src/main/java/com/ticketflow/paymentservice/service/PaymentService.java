@@ -1,11 +1,14 @@
 package com.ticketflow.paymentservice.service;
 
 import com.ticketflow.paymentservice.client.BookingClient;
+import com.ticketflow.paymentservice.dtos.BookingConfirmedEvent;
+import com.ticketflow.paymentservice.dtos.BookingNotificationDetails;
 import com.ticketflow.paymentservice.entities.Payment;
 import com.ticketflow.paymentservice.entities.PaymentStatus;
 import com.ticketflow.paymentservice.exceptions.PaymentRuleException;
 import com.ticketflow.paymentservice.exceptions.ProviderUnavailableException;
 import com.ticketflow.paymentservice.exceptions.ResourceNotFoundException;
+import com.ticketflow.paymentservice.kafka.BookingConfirmationProducer;
 import com.ticketflow.paymentservice.provider.PaymentProvider;
 import com.ticketflow.paymentservice.provider.PaymentProvider.ChargeResult;
 import com.ticketflow.paymentservice.repos.PaymentRepo;
@@ -14,7 +17,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import feign.FeignException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -48,13 +54,17 @@ public class PaymentService {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final BookingClient bookingClient;
+    private final BookingConfirmationProducer notificationProducer;
+    private static final Logger log =
+            LoggerFactory.getLogger(PaymentService.class);
 
-    public PaymentService(PaymentRepo payments, PaymentProvider provider, TransactionTemplate tx, Clock clock,BookingClient bookingClient) {
+    public PaymentService(PaymentRepo payments, PaymentProvider provider, TransactionTemplate tx, Clock clock,BookingClient bookingClient,BookingConfirmationProducer notificationProducer) {
         this.payments = payments;
         this.provider = provider;
         this.bookingClient = bookingClient;
         this.tx = tx;
         this.clock = clock;
+        this.notificationProducer = notificationProducer;
     }
 
     public Outcome charge(Long bookingId, BigDecimal amount, String cardToken) {
@@ -74,6 +84,7 @@ public class PaymentService {
         });
 
         if (done.getStatus() == PaymentStatus.SUCCEEDED) {
+            System.out.println(done.getBookingId());
             confirmBooking(done, bookingId);
         }
         return new Outcome(done, claim.created());
@@ -92,18 +103,85 @@ public class PaymentService {
         return update(id, p -> p.refund(now()));
     }
 
+
     private void confirmBooking(Payment payment, Long bookingId) {
+
+        // 1. Confirm booking
         try {
             bookingClient.confirm(bookingId);
-        } catch (FeignException.NotFound | FeignException.BadRequest | FeignException.Conflict
+
+        } catch (FeignException.NotFound
+                 | FeignException.BadRequest
+                 | FeignException.Conflict
                  | FeignException.UnprocessableEntity e) {
-            System.out.println("booking {} cannot be confirmed, refunding payment {}" + payment.getId());
+
+            log.error("Booking {} cannot be confirmed", bookingId, e);
+
             refund(payment.getId());
-            throw new PaymentRuleException("The reservation expired; your payment was refunded");
+
+            throw new PaymentRuleException(
+                    "The reservation expired; your payment was refunded"
+            );
+
         } catch (Exception e) {
-            System.out.println("confirm failed for booking {}, to be retried" + e);
+            log.error("Booking confirmation failed for booking {}", bookingId, e);
+            return;
+        }
+
+        // 2. Retrieve notification details
+        BookingNotificationDetails details;
+
+        try {
+            details = bookingClient.getNotificationDetails(bookingId);
+
+        } catch (Exception e) {
+            log.error(
+                    "Cannot retrieve notification details for booking {}",
+                    bookingId,
+                    e
+            );
+            return;
+        }
+
+        // 3. Create notification event
+        BookingConfirmedEvent event = new BookingConfirmedEvent(
+                UUID.randomUUID().toString(),
+                payment.getId(),
+                details.bookingId(),
+                details.clientId(),
+                details.clientEmail(),
+                details.eventId(),
+                details.eventName(),
+                now()
+        );
+
+        // 4. Publish event to Kafka
+        try {
+            notificationProducer.publish(event)
+                    .whenComplete((result, exception) -> {
+                        if (exception != null) {
+                            log.error(
+                                    "Kafka publication failed for booking {}",
+                                    bookingId,
+                                    exception
+                            );
+                        } else {
+                            log.info(
+                                    "Booking confirmation event published for booking {}",
+                                    bookingId
+                            );
+                        }
+                    });
+
+        } catch (Exception e) {
+            log.error(
+                    "Failed to publish booking confirmation event for booking {}",
+                    bookingId,
+                    e
+            );
         }
     }
+
 
     public Payment get(Long id) {
         return payments.findById(id)
