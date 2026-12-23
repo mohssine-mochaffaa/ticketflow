@@ -63,6 +63,11 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         .pathMatchers("/api/public/**").permitAll()
+                        .pathMatchers("/event-service/api/events").permitAll()
+                        .pathMatchers(
+                                HttpMethod.POST,
+                                "/customer-service/api/customers/register"
+                        ).permitAll()
 
                         .pathMatchers("/api/admin/**", "/event-service/api/admin/**").hasRole("ADMIN")
 

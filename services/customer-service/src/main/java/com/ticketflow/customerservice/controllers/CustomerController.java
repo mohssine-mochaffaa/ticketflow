@@ -2,6 +2,8 @@ package com.ticketflow.customerservice.controllers;
 
 import com.ticketflow.customerservice.dto.CustomerRequest;
 import com.ticketflow.customerservice.dto.CustomerResponse;
+import com.ticketflow.customerservice.dto.RegisterRequest;
+import com.ticketflow.customerservice.dto.RegisterResponse;
 import com.ticketflow.customerservice.service.CustomerService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -9,6 +11,7 @@ import java.util.List;
 
 import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +34,17 @@ public class CustomerController {
     public CustomerController(CustomerService service, ApplicationContext applicationContext) {
         this.service = service;
         this.applicationContext = applicationContext;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<RegisterResponse> register(
+            @Valid @RequestBody RegisterRequest request) {
+
+        RegisterResponse response = service.register(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
     }
 
     @PostMapping

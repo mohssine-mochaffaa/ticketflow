@@ -1,5 +1,6 @@
 package com.ticketflow.bookingservice.controllers;
 
+import com.ticketflow.bookingservice.dto.BookingNotificationDetails;
 import com.ticketflow.bookingservice.dto.BookingRequest;
 import com.ticketflow.bookingservice.dto.BookingResponse;
 import com.ticketflow.bookingservice.repos.SeatInventoryRepo;
@@ -33,6 +34,17 @@ public class BookingController {
 
         this.service = service;
         this.inventory = inventory;
+    }
+
+
+    @GetMapping("/{id}/notification-details")
+    public BookingNotificationDetails getNotificationDetails(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        String clientEmail = jwt.getClaimAsString("email");
+
+        return service.getNotificationDetails(id, clientEmail);
     }
 
     @PostMapping

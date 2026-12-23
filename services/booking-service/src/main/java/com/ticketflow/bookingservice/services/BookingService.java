@@ -2,6 +2,7 @@ package com.ticketflow.bookingservice.services;
 
 import com.ticketflow.bookingservice.clients.EventClient;
 import com.ticketflow.bookingservice.clients.EventView;
+import com.ticketflow.bookingservice.dto.BookingNotificationDetails;
 import com.ticketflow.bookingservice.entities.Booking;
 import com.ticketflow.bookingservice.entities.BookingStatus;
 import com.ticketflow.bookingservice.exceptions.BookingRuleException;
@@ -105,6 +106,24 @@ public class BookingService {
         }
     }
 
+
+    public BookingNotificationDetails getNotificationDetails(
+            Long id,
+            String clientEmail
+    ) {
+        Booking booking = bookings.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Booking not found")
+                );
+
+        return new BookingNotificationDetails(
+                booking.getId(),
+                booking.getCustomerId(),
+                clientEmail,
+                booking.getEventId(),
+                booking.getEventTitle()
+        );
+    }
 
     public Booking confirm(Long id) {
         return tx.execute(s -> {
