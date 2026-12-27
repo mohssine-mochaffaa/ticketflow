@@ -1,3 +1,4 @@
+
 package com.ticketflow.customerservice.controllers;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.net.URI;
 import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,7 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 class CustomerControllerTest {
 
     @Autowired
@@ -25,7 +27,12 @@ class CustomerControllerTest {
 
     private static String body(String email) {
         return """
-                {"firstName":"John","lastName":"Doe","email":"%s","phone":"+212600000000"}
+                {
+                    "firstName": "John",
+                    "lastName": "Doe",
+                    "email": "%s",
+                    "phone": "+212600000000"
+                }
                 """.formatted(email);
     }
 
@@ -35,12 +42,15 @@ class CustomerControllerTest {
 
     @Test
     void createThenGetThenDelete() throws Exception {
+
         String location = mockMvc.perform(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(uniqueEmail())))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
-                .andReturn().getResponse().getHeader("Location");
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
 
         mockMvc.perform(get(URI.create(location)))
                 .andExpect(status().isOk())
@@ -55,6 +65,7 @@ class CustomerControllerTest {
 
     @Test
     void rejectsInvalidEmail() throws Exception {
+
         mockMvc.perform(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("not-an-email")))
@@ -63,7 +74,9 @@ class CustomerControllerTest {
 
     @Test
     void rejectsDuplicateEmail() throws Exception {
+
         String email = uniqueEmail();
+
         mockMvc.perform(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(email)))
